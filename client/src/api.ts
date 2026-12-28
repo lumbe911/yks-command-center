@@ -23,6 +23,7 @@ export async function api<T = any>(path: string, options?: RequestInit): Promise
     ...options,
   });
   if (!res.ok) {
+    if (res.status === 401 && getToken()) clearSession();
     let msg = 'İşlem başarısız';
     try { const j = await res.json(); msg = j.error || msg; } catch {}
     throw new Error(msg);
@@ -41,6 +42,7 @@ export async function downloadFile(path: string, filename: string) {
   const token = getToken();
   const res = await fetch('/api' + path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   if (!res.ok) {
+    if (res.status === 401 && getToken()) clearSession();
     let msg = 'İndirme başarısız';
     try { const j = await res.json(); msg = j.error || msg; } catch {}
     throw new Error(msg);

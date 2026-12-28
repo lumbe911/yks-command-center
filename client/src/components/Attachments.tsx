@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { FileText, ExternalLink, Paperclip, X, Upload } from 'lucide-react';
+import { getToken } from '../api';
 
 export type AttachmentDraft = {
   attachment_name?: string;
@@ -87,7 +88,9 @@ export function AttachmentChip({ attachment, compact = false }: {
 }) {
   if (!attachment?.url) return null;
   const isPdf = attachment.kind === 'pdf';
-  return <a href={attachment.url} target='_blank' rel='noopener noreferrer'
+  const token = isPdf && String(attachment.url || '').startsWith('/api/attachments/') ? getToken() : null;
+  const href = token ? `${attachment.url}${attachment.url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : attachment.url;
+  return <a href={href} target='_blank' rel='noopener noreferrer'
     className={compact
       ? 'mt-1.5 inline-flex max-w-full items-center gap-1 rounded-md border border-accent/30 bg-accent/[0.06] px-2 py-1 text-[11px] font-medium text-accent hover:bg-accent/15'
       : 'mt-3 inline-flex max-w-full items-center gap-2 rounded-xl border border-[#93C5FD] bg-[#EFF6FF] px-4 py-2 text-[14px] font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE]'}>

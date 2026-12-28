@@ -9,13 +9,25 @@ import { importYouTube, youtubeStatus } from "./youtube";
 import { matchTopicByTitle } from "./topic-match";
 import { ensureProgress, refreshTopicStatus, topicView } from "./progress";
 import { addDayStr, dayRangeIso, localDateStr } from "./dates";
-import { currentUser, onlineReadiness, attachUser, createSession, hashPassword, verifyPassword, publicUser, bearerToken, tokenHash, appMode, isAdminUser } from "./auth";
+import { currentUser, onlineReadiness, attachUser, createSession, hashPassword, verifyPassword, publicUser, bearerToken, tokenHash, appMode, isAdminUser, sessionUser } from "./auth";
 import { isApprovedTeacher, teacherGroups, teacherGroup, teacherStudent, academicSnapshot, studentAssignments } from "./teacher";
 
 export const router = Router();
 
 // Her istekte Bearer oturum belirtecini çözer (yoksa yerel kullanıcı geçerli olur).
 router.use(attachUser);
+
+// Online modda oturumsuz hiçbir veri/ işlem uçuna izin verilmez; giriş/kayıt zorunlu.
+const PUBLIC_ONLINE = new Set(["/auth/login", "/auth/register", "/auth/me", "/auth/logout", "/classroom/status"]);
+router.use((req: any, res: any, next: any) => {
+  if (appMode() === "online" && !req.user) {
+    // PDF indirme bağlantıları oturum belirtecini query ile taşır (tarayıcı <a> etiketi header gönderemez).
+    const qtok = typeof req.query?.token === "string" ? req.query.token : null;
+    if (qtok && req.path.startsWith("/attachments/")) req.user = sessionUser(qtok);
+    if (!req.user && !PUBLIC_ONLINE.has(req.path)) return bad(res, "Giriş yapmalısın", 401);
+  }
+  next();
+});
 
 function ok(res: any, data: any) { return res.json(data); }
 function bad(res: any, msg: string, code = 400) { return res.status(code).json({ error: msg }); }
@@ -946,6 +958,7 @@ router.post("/auth/logout", ah((req: any, res: any) => {
 }));
 
 router.get("/auth/me", ah((req: any, res: any) => {
+  res.setHeader("Cache-Control", "private, no-store");
   ok(res, { user: publicUser(currentUser(req)), authenticated: !!req.user, mode: appMode(), local: !req.user, isAdmin: isAdmin(req) });
 }));
 

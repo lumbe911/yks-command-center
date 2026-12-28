@@ -6,7 +6,7 @@ import {
   LogIn, LogOut, ShieldCheck, Search,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { getStoredUser, clearSession, post, get } from './api';
+import { getStoredUser, clearSession, getToken, post, get } from './api';
 import { ToastProvider } from './ui';
 import Dashboard from './pages/Dashboard';
 import Program from './pages/Program';
@@ -256,11 +256,32 @@ function TeacherApp() {
 
 function Root() {
   const [user, setUser] = useState<any>(getStoredUser());
+  const [onlineLocked, setOnlineLocked] = useState(false);
+  const [checked, setChecked] = useState(false);
+
   useEffect(() => {
-    const sync = () => setUser(getStoredUser());
+    const sync = () => {
+      const token = getToken();
+      setUser(getStoredUser());
+      get('/auth/me').then((r: any) => {
+        const locked = r.mode === 'online' && (!r.authenticated || !token);
+        if (locked && token) clearSession(); // süresi dolmuş anahtarı bir kez temizle; döngüye girmez
+        setOnlineLocked(locked);
+        setChecked(true);
+      }).catch(() => { setChecked(true); });
+    };
+    sync();
     window.addEventListener('auth-change', sync);
     return () => window.removeEventListener('auth-change', sync);
   }, []);
+
+  useEffect(() => {
+    if (onlineLocked && window.location.pathname !== '/login') window.history.replaceState(null, '', '/login');
+  }, [onlineLocked]);
+
+  // Online modda oturum yoksa tüm menü kilitli: doğrudan giriş/kayıt ekranı.
+  if (onlineLocked) return <Login />;
+  if (!checked) return null;
   return user?.role === 'teacher' ? <TeacherApp /> : <Shell />;
 }
 
