@@ -76,14 +76,49 @@ export function isAdminUser(user: any): boolean {
   return !!user && (Number(user.is_local) === 1 || user.role === "admin");
 }
 
+// Online modda ilk yöneticiyi ortam değişkenlerinden oluşturur.
+// Yalnızca boş/eksikse ekler; mevcut hesabın şifresini her başlatmada ezmez.
+export function bootstrapAdmin(): void {
+  if (appMode() !== "online") return;
+  // Yerel moddan kalan olası oturum belirtecleri online modda yönetici açmasın.
+  execute("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE is_local=1)");
+  const username = (process.env.ADMIN_USERNAME || "").trim();
+  const password = process.env.ADMIN_PASSWORD || "";
+  if (!username || !password) {
+    console.log("[auth] Online mod: ADMIN_USERNAME / ADMIN_PASSWORD ayarlı değil; yönetici otomatik oluşturulmadı.");
+    return;
+  }
+  if (!/^[a-zA-Z0-9_.-]+$/.test(username) || username.length < 3) {
+    console.warn("[auth] ADMIN_USERNAME geçersiz (harf, rakam, nokta, tire, alt çizgi; en az 3 karakter).");
+    return;
+  }
+  if (password.length < 12) {
+    console.warn("[auth] ADMIN_PASSWORD çok kısa; yönetici şifresi en az 12 karakter olmalı.");
+    return;
+  }
+  const existing = queryOne("SELECT * FROM users WHERE lower(username)=lower(?)", [username]);
+  if (existing) {
+    if (existing.role !== "admin") {
+      execute("UPDATE users SET role='admin', teacher_status=NULL, updated_at=? WHERE id=?", [nowIso(), existing.id]);
+      console.log(`[auth] Yönetici rolü ${username} hesabına verildi.`);
+    }
+    return;
+  }
+  const uid = id("usr");
+  const now = nowIso();
+  execute("INSERT INTO users(id,name,email,role,avatar_color,is_local,created_at,updated_at,username,password_hash,teacher_status) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+    [uid, process.env.ADMIN_NAME?.trim() || username, null, "admin", "#2563EB", 0, now, now, username, hashPassword(password), null]);
+  console.log(`[auth] Online mod yöneticisi oluşturuldu: ${username}`);
+}
+
 export function onlineReadiness() {
   return {
     mode: appMode(),
-    onlineEnabled: false,
+    onlineEnabled: appMode() === "online",
     accountsEnabled: true,
     auth: "bearer-session",
     message: appMode() === "local"
       ? "Hesaplar ve giriş etkin; uygulama bu cihazdaki yerel sunucuda çalışıyor. Giriş yapmadan yerel kullanıcıyla devam edebilirsin."
-      : "Online mod işaretli; uzak dağıtım ve HTTPS henüz yapılandırılmadı.",
+      : "Hesaplar ve giriş etkin; tüm kullanıcılar şifresiyle giriş yapar.",
   };
 }

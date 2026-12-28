@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LogIn, UserPlus, GraduationCap, Users, Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
-import { post, setSession } from '../api';
+import { get, post, setSession } from '../api';
 import { Btn, Field, inputCls, useToast } from '../ui';
 
 export default function Login() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [form, setForm] = useState({ name: '', username: '', password: '', role: 'student', email: '' });
   const [busy, setBusy] = useState(false);
+  const [localMode, setLocalMode] = useState(false);
   const toast = useToast();
   const nav = useNavigate();
+
+  useEffect(() => { get('/auth/me').then((r: any) => setLocalMode(r.mode !== 'online')).catch(() => {}); }, []);
 
   const submit = async () => {
     if (!form.username.trim() || !form.password) return toast.push({ type: 'warning', message: 'Kullanıcı adı ve şifre gerekli' });
@@ -63,7 +66,7 @@ export default function Login() {
 
       <div className='mt-4 flex items-center justify-between text-[11px] text-muted'>
         <Link to='/' className='inline-flex items-center gap-1 hover:text-slate-900'><ArrowLeft size={12} /> Ana sayfaya dön</Link>
-        <span>Giriş yapmadan yerel modda devam edebilirsin.</span>
+        {localMode && <span>Giriş yapmadan yerel modda devam edebilirsin.</span>}
       </div>
     </div>
   </div>;

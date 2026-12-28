@@ -6,6 +6,7 @@ import { initDb } from "./db";
 import { applyCurriculumUpgrade } from "./curriculum";
 import { router, flushDueScheduledMessages } from "./routes";
 import { pullBackup, pushBackup, backupEnabled } from "./renderSync";
+import { bootstrapAdmin } from "./auth";
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
@@ -28,6 +29,7 @@ app.get("*", (req, res) => {
 async function start() {
   await pullBackup();
   await initDb();
+  bootstrapAdmin();
   const upgrade = applyCurriculumUpgrade();
   if (upgrade.applied) {
     console.log(`Müfredat ${upgrade.version}: ${upgrade.matchedTopics} eşleşti, ${upgrade.createdTopics} yeni, ${upgrade.archivedTopics} arşivlendi.`);

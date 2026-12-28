@@ -14,9 +14,15 @@ services:
         value: "20"
       - key: PORT
         value: "4000"
+      - key: APP_MODE
+        value: online
       - key: DATA_BACKUP_REPO
         sync: false
       - key: DATA_BACKUP_TOKEN
         sync: false
       - key: DATA_BACKUP_BRANCH
         value: main
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
