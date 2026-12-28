@@ -959,7 +959,7 @@ router.post("/auth/logout", ah((req: any, res: any) => {
 
 router.get("/auth/me", ah((req: any, res: any) => {
   res.setHeader("Cache-Control", "private, no-store");
-  ok(res, { user: publicUser(currentUser(req)), authenticated: !!req.user, mode: appMode(), local: !req.user, isAdmin: isAdmin(req) });
+  ok(res, { user: publicUser(currentUser(req)), authenticated: !!req.user, mode: appMode(), local: appMode() === "local" && !req.user, isAdmin: isAdmin(req) });
 }));
 
 router.post("/auth/password", ah((req: any, res: any) => {
