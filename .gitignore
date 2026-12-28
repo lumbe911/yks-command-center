@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Yerel veritabanı ve yüklenen dosyalar (her kurulum kendi verisiyle başlar)
+server/data/
+server/.render-data.tar.gz
+server/.render-data.sha256
+
+# API anahtarları / yerel ortam
+.env
+server/.env
+server/.env.*
+!server/.env.example

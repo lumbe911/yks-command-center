@@ -1,0 +1,89 @@
+// Kimlik doğrulama ve oturum katmanı.
+// Yerel modda giriş yapılmazsa cihazın yerel kullanıcısı kullanılır.
+// Hesapla giriş yapılırsa Bearer oturum belirteci kullanıcıyı belirler.
+import crypto from "crypto";
+import { execute, id, nowIso, queryOne } from "./db";
+
+export type AppMode = "local" | "online";
+
+export function appMode(): AppMode {
+  return process.env.APP_MODE === "online" ? "online" : "local";
+}
+
+export function localUser(): any | undefined {
+  return queryOne("SELECT * FROM users WHERE is_local=1 LIMIT 1");
+}
+
+export function publicUser(user: any): any {
+  if (!user) return null;
+  const { password_hash, ...rest } = user;
+  return rest;
+}
+
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+export function verifyPassword(password: string, stored?: string | null): boolean {
+  if (!stored) return false;
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash) return false;
+  const candidate = crypto.scryptSync(password, salt, 64);
+  const expected = Buffer.from(hash, "hex");
+  return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
+}
+
+export function tokenHash(token: string): string {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+export function createSession(userId: string): { token: string; expires_at: string } {
+  const token = crypto.randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+  execute("INSERT INTO sessions(id,user_id,token_hash,expires_at,created_at) VALUES(?,?,?,?,?)",
+    [id("sess"), userId, tokenHash(token), expiresAt, nowIso()]);
+  return { token, expires_at: expiresAt };
+}
+
+export function bearerToken(req: any): string | null {
+  const header = String(req?.headers?.authorization || "");
+  return header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : null;
+}
+
+export function sessionUser(token: string | null): any | null {
+  if (!token) return null;
+  const row = queryOne(`SELECT u.*, s.expires_at as session_expires_at
+    FROM sessions s JOIN users u ON u.id=s.user_id
+    WHERE s.token_hash=? AND s.expires_at > ?`, [tokenHash(token), nowIso()]);
+  return row || null;
+}
+
+// Her istekte oturum belirtecini çözer; oturum yoksa req.user null kalır.
+export function attachUser(req: any, _res: any, next: any) {
+  req.user = sessionUser(bearerToken(req));
+  next();
+}
+
+export function currentUser(req?: any): any | null {
+  if (req?.user) return req.user;
+  return appMode() === "online" ? null : localUser() ?? null;
+}
+
+// Yerel cihaz sahibi ve 'admin' rolündeki hesaplar yöneticidir.
+export function isAdminUser(user: any): boolean {
+  return !!user && (Number(user.is_local) === 1 || user.role === "admin");
+}
+
+export function onlineReadiness() {
+  return {
+    mode: appMode(),
+    onlineEnabled: false,
+    accountsEnabled: true,
+    auth: "bearer-session",
+    message: appMode() === "local"
+      ? "Hesaplar ve giriş etkin; uygulama bu cihazdaki yerel sunucuda çalışıyor. Giriş yapmadan yerel kullanıcıyla devam edebilirsin."
+      : "Online mod işaretli; uzak dağıtım ve HTTPS henüz yapılandırılmadı.",
+  };
+}

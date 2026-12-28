@@ -1,0 +1,22 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Ücretsiz Web Service + GitHub üzerinde özel veri yedeği (ephemeral disk çözümü).
+services:
+  - type: web
+    name: yks-command-center
+    runtime: node
+    region: fra
+    plan: free
+    buildCommand: npm run install:all && npm run build
+    startCommand: node server/dist/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: PORT
+        value: "4000"
+      - key: DATA_BACKUP_REPO
+        sync: false
+      - key: DATA_BACKUP_TOKEN
+        sync: false
+      - key: DATA_BACKUP_BRANCH
+        value: main

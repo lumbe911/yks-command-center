@@ -1,0 +1,17 @@
+{
+  "name": "yks-command-center",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kişisel YKS yönetim ve planlama platformu",
+  "scripts": {
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install",
+    "dev": "concurrently \"cd server && npm run dev\" \"cd client && npm run dev\"",
+    "build": "cd client && npm run build && cd ../server && npm run build",
+    "start": "cd server && npm start",
+    "db:seed": "cd server && npm run seed",
+    "test:smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
