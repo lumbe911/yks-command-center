@@ -23,6 +23,6 @@ services:
       - key: DATA_BACKUP_BRANCH
         value: main
       - key: ADMIN_USERNAME
-        sync: false
+        value: lumbe
       - key: ADMIN_PASSWORD
         sync: false

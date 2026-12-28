@@ -7,6 +7,8 @@ import { execute, id, nowIso, queryOne } from "./db";
 export type AppMode = "local" | "online";
 
 export function appMode(): AppMode {
+  // Render üzerinde APP_MODE ayarı yapılmasa bile asla yerel/admin moduna düşmez.
+  if (process.env.RENDER === "true" || !!process.env.RENDER_SERVICE_ID) return "online";
   return process.env.APP_MODE === "online" ? "online" : "local";
 }
 
@@ -71,9 +73,12 @@ export function currentUser(req?: any): any | null {
   return appMode() === "online" ? null : localUser() ?? null;
 }
 
-// Yerel cihaz sahibi ve 'admin' rolündeki hesaplar yöneticidir.
+// Yerel modda cihaz sahibi ve 'admin' rolü yöneticidir.
+// Online modda yalnızca 'admin' rolü geçerlidir; yerel kayıt asla yönetici açmaz.
 export function isAdminUser(user: any): boolean {
-  return !!user && (Number(user.is_local) === 1 || user.role === "admin");
+  if (!user) return false;
+  if (appMode() === "online") return user.role === "admin";
+  return Number(user.is_local) === 1 || user.role === "admin";
 }
 
 // Online modda ilk yöneticiyi ortam değişkenlerinden oluşturur.
@@ -82,8 +87,15 @@ export function bootstrapAdmin(): void {
   if (appMode() !== "online") return;
   // Yerel moddan kalan olası oturum belirtecleri online modda yönetici açmasın.
   execute("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE is_local=1)");
-  const username = (process.env.ADMIN_USERNAME || "").trim();
-  const password = process.env.ADMIN_PASSWORD || "";
+  const onRender = process.env.RENDER === "true" || !!process.env.RENDER_SERVICE_ID;
+  const username = (process.env.ADMIN_USERNAME || (onRender ? "lumbe" : "")).trim();
+  let password = process.env.ADMIN_PASSWORD || "";
+  let generated = false;
+  if (!password && onRender) {
+    // Env verilmediyse güçlü bir şifre üret ve bir kez Render Logs'a yaz.
+    password = crypto.randomBytes(18).toString("base64url") + "A9!x";
+    generated = true;
+  }
   if (!username || !password) {
     console.log("[auth] Online mod: ADMIN_USERNAME / ADMIN_PASSWORD ayarlı değil; yönetici otomatik oluşturulmadı.");
     return;
@@ -109,6 +121,7 @@ export function bootstrapAdmin(): void {
   execute("INSERT INTO users(id,name,email,role,avatar_color,is_local,created_at,updated_at,username,password_hash,teacher_status) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
     [uid, process.env.ADMIN_NAME?.trim() || username, null, "admin", "#2563EB", 0, now, now, username, hashPassword(password), null]);
   console.log(`[auth] Online mod yöneticisi oluşturuldu: ${username}`);
+  if (generated) console.log(`[auth] İlk yönetici şifresi (bir kez, Render Logs): ${password}`);
 }
 
 export function onlineReadiness() {

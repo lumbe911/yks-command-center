@@ -16,15 +16,15 @@ Bu proje tek bir Node servisidir (`server/dist/index.js` hem `/api` hem `client/
 2. **Environment** bölümüne ekle:
    | Key | Value |
    |---|---|
-   | `APP_MODE` | `online` (zorunlu: herkesi yerel/admin sanmasını engeller, giriş zorunlu kılar) |
-   | `ADMIN_USERNAME` | `lumbe` (ilk yönetici kullanıcı adı) |
-   | `ADMIN_PASSWORD` | güçlü bir şifre (en az 12 karakter) |
+   | `APP_MODE` | `online` (Render'da `RENDER=true` olduğu için otomatik online; yine de eklemek iyi) |
+   | `ADMIN_USERNAME` | `lumbe` (varsayılan) |
+   | `ADMIN_PASSWORD` | güçlü bir şifre (en az 12 karakter); verilmezse açılışta rastgele üretilip **Render Logs**'a yazılır |
    | `DATA_BACKUP_REPO` | `KULLANICI/yks-veri-yedek` |
    | `DATA_BACKUP_TOKEN` | 1. adımdaki PAT |
    | `DATA_BACKUP_BRANCH` | `main` (varsayılan) |
 3. **Create Web Service**. İlk build ~2-3 dakika sürer; ardından `https://yks-command-center.onrender.com` adresinden açılır.
 
-> `APP_MODE=online` açıkken ziyaretçiler otomatik yerel/admin olmaz; `/login` üzerinden öğrenci/öğretmen kaydı yapılır, öğretmen onayı ve yönetici işlemleri Admin sayfasından yürütülür. `ADMIN_USERNAME`/`ADMIN_PASSWORD` yalnızca ilk yöneticiyi oluşturur; sonraki açılışlarda şifreyi ezmez.
+> Render'da (`RENDER=true`) servis **her zaman online** başlar: environment ayarı unutulsa bile ziyaretçiler otomatik yerel/admin olmaz, tüm sayfalar `/login` ekranına kilitlenir. `/login` üzerinden öğrenci/öğretmen kaydı yapılır, öğretmen onayı ve yönetici işlemleri Admin sayfasından yürütülür. `ADMIN_USERNAME`/`ADMIN_PASSWORD` yalnızca ilk yöneticiyi oluşturur; sonraki açılışlarda şifreyi ezmez.
 
 ## 3) Mevcut yerel verilerini Render'a taşı (opsiyonel)
 Yerel `server/data/` içinde gerçek hesap/deneme/ödev verin varsa, ilk açılıştan önce yedeği özel depoya yükle:
