@@ -114,6 +114,11 @@ export function bootstrapAdmin(): void {
       execute("UPDATE users SET role='admin', teacher_status=NULL, updated_at=? WHERE id=?", [nowIso(), existing.id]);
       console.log(`[auth] Yönetici rolü ${username} hesabına verildi.`);
     }
+    // Render Environment'da ADMIN_PASSWORD sonradan girilirse/degistirilirse yonetici sifresini guncelle.
+    if (process.env.ADMIN_PASSWORD && !verifyPassword(process.env.ADMIN_PASSWORD, existing.password_hash)) {
+      execute("UPDATE users SET password_hash=?, updated_at=? WHERE id=?", [hashPassword(process.env.ADMIN_PASSWORD), nowIso(), existing.id]);
+      console.log(`[auth] ${username} yönetici şifresi ADMIN_PASSWORD ile güncellendi.`);
+    }
     return;
   }
   const uid = id("usr");
